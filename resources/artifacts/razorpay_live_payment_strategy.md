@@ -105,3 +105,25 @@ Add a `payments` table to track every order, capture, and refund:
      2. `/api/verify-payment` succeeds and writes to `payments`.
      3. Razorpay webhook delivers `payment.captured` (`200 OK`).
      4. Issue a test refund from Razorpay Dashboard and verify `refund.processed` updates the DB status to `'refunded'`.
+
+---
+
+## 6. Finalized Unit Economics, Fees & Tax Model
+
+Based on our live pricing decisions (**Company absorbs gateway fee**, **Below ₹20L GST threshold / 0% output GST**, **INR-only launch**):
+
+| Metric | Temporal Burst (`₹10`) | Quantum Uplink (`₹100` / 3 mo) |
+| :--- | :---: | :---: |
+| **Customer Pays** | ₹10.00 | ₹100.00 |
+| **Extra Surcharge to User** | ₹0.00 | ₹0.00 |
+| **Razorpay Platform Fee (2%)** | ₹0.20 | ₹2.00 |
+| **GST on Razorpay Fee (18% of fee)** | ₹0.04 | ₹0.36 |
+| **Total Razorpay Deduction (2.36%)** | **₹0.24** | **₹2.36** |
+| **Company Output GST (under ₹20L threshold)** | ₹0.00 | ₹0.00 |
+| **Net Revenue Settled to Company** | **₹9.76 (97.6%)** | **₹97.64 (97.64%)** |
+
+### Important Operational Notes
+- **Refund Fee Leakage:** Razorpay does **not** refund the 2.36% gateway fee when a transaction is refunded (`₹0.24` on ₹10, `₹2.36` on ₹100 is absorbed by the company on refunds).
+- **Volume & GST Milestone:** Once annual aggregate turnover approaches `₹20 Lakhs` (`₹18L` alert threshold), register for GST and switch to 18% SaaS output GST (with Input Tax Credit on Razorpay's fee).
+- **International Cards (if enabled):** Razorpay charges ~3% + 18% GST = **3.54%** (`₹96.46` net on `₹100`).
+
