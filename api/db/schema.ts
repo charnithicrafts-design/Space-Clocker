@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
 					id: text("id").primaryKey(),
@@ -45,4 +45,18 @@ export const verification = pgTable("verification", {
 					expiresAt: timestamp("expiresAt").notNull(),
 					createdAt: timestamp("createdAt"),
 					updatedAt: timestamp("updatedAt"),
+});
+
+export const payments = pgTable("payments", {
+					id: text("id").primaryKey(), // razorpay_order_id
+					paymentId: text("paymentId"), // razorpay_payment_id
+					userId: text("userId").references(() => user.id),
+					clientId: text("clientId"),
+					tier: text("tier").notNull(), // 'one-time' | 'premium'
+					amountPaise: integer("amountPaise").notNull(),
+					currency: text("currency").notNull().default("INR"),
+					status: text("status").notNull().default("created"), // 'created' | 'verified' | 'captured' | 'failed' | 'refunded'
+					expiresAt: timestamp("expiresAt"),
+					createdAt: timestamp("createdAt").notNull(),
+					updatedAt: timestamp("updatedAt").notNull(),
 });
