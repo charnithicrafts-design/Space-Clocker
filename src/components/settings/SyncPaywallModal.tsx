@@ -20,6 +20,7 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
   const [isProcessing, setIsProcessing] = useState(false);
   const [linkKeyInput, setLinkKeyInput] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [receiptRef, setReceiptRef] = useState<{ orderId: string; paymentId: string } | null>(null);
 
   const [isSdkLoaded, setIsSdkLoaded] = useState(false);
 
@@ -47,6 +48,11 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
     };
   }, [isOpen]);
 
+  const resolveClientId = () =>
+    session?.user?.id ||
+    oracleConfig.clientId ||
+    `chr-${Math.random().toString(36).substring(2, 10)}${Date.now().toString(36)}`;
+
   const handleCheckout = async () => {
     if (!selectedTier) return;
     setIsProcessing(true);
@@ -58,18 +64,30 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
       return;
     }
 
-    // Determine amount in paise (₹10 = 1000 paise, ₹100 = 10000 paise)
-    const amountInPaise = selectedTier === 'one-time' ? 1000 : 10000;
+    const razorpayKey =
+      import.meta.env.VITE_RAZORPAY_KEY_ID ||
+      (import.meta.env.DEV || import.meta.env.MODE === 'test' ? 'rzp_test_TETxMjivOA8qJY' : '');
+
+    if (!razorpayKey) {
+      setError('Payment gateway is not configured for production (missing VITE_RAZORPAY_KEY_ID).');
+      setIsProcessing(false);
+      return;
+    }
+
+    const activeClientId = resolveClientId();
+    const activeUserId = session?.user?.id || null;
 
     try {
-      // 1. Create Order on Backend
+      // 1. Create Order on Backend (server enforces authoritative pricing by tier)
       const orderResponse = await fetch('/api/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: amountInPaise,
+          tier: selectedTier,
           currency: 'INR',
-          receipt: `rcpt_${Date.now()}`
+          receipt: `rcpt_${Date.now()}`,
+          clientId: activeClientId,
+          userId: activeUserId,
         })
       });
 
@@ -88,9 +106,14 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
 
       const orderData = data;
 
+      const prefill: Record<string, string> = {};
+      const resolvedName = session?.user?.name || profile.name;
+      if (resolvedName) prefill.name = resolvedName;
+      if (session?.user?.email) prefill.email = session.user.email;
+
       // 2. Configure Razorpay Standard Checkout Options
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TETxMjivOA8qJY',
+        key: razorpayKey,
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'Space-Clocker',
@@ -99,14 +122,17 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
         handler: async function (response: any) {
           setIsProcessing(true);
           try {
-            // 3. Verify Payment Signature on Backend
+            // 3. Verify Payment Signature & Record Ledger Entry on Backend
             const verifyResponse = await fetch('/api/verify-payment', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
+                razorpay_signature: response.razorpay_signature,
+                tier: selectedTier,
+                clientId: activeClientId,
+                userId: activeUserId,
               })
             });
 
@@ -119,7 +145,11 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
             }
 
             if (verifyResponse.ok && verifyData.success) {
-              handlePaymentSuccess();
+              setReceiptRef({
+                orderId: response.razorpay_order_id,
+                paymentId: response.razorpay_payment_id,
+              });
+              handlePaymentSuccess(activeClientId);
             } else {
               throw new Error(verifyData.error || 'Signature verification failed');
             }
@@ -128,11 +158,7 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
             setIsProcessing(false);
           }
         },
-        prefill: {
-          name: profile.name || 'Charles Kumar',
-          email: 'pilot@spaceclocker.io',
-          contact: '9999999999'
-        },
+        prefill,
         theme: {
           color: '#7c3aed' // primary theme purple
         },
@@ -158,9 +184,8 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
     }
   };
 
-  const handlePaymentSuccess = () => {
-    // Generate clientId if missing. If logged in, use the session user id.
-    const newClientId = session?.user?.id || oracleConfig.clientId || `chr-${Math.random().toString(36).substring(2, 10)}${Date.now().toString(36)}`;
+  const handlePaymentSuccess = (clientIdOverride?: string) => {
+    const newClientId = clientIdOverride || resolveClientId();
 
     // Success!
     SoundManager.playSyncSuccess();
@@ -190,6 +215,7 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
 
     setTimeout(() => {
       setSuccess(false);
+      setReceiptRef(null);
       setSelectedTier(null);
       onClose();
     }, 2000);
@@ -409,6 +435,12 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
                   <p className="type-body text-on-surface-variant max-w-sm">
                     Your neural link is now synchronized with the Chronos Network. 
                   </p>
+                  {receiptRef && (
+                    <div className="mt-2 px-4 py-2 rounded-xl bg-surface-high border border-outline-variant text-[11px] font-mono text-on-surface-variant space-y-0.5">
+                      <div>Order: <span className="text-on-surface">{receiptRef.orderId}</span></div>
+                      <div>Payment: <span className="text-on-surface">{receiptRef.paymentId}</span></div>
+                    </div>
+                  )}
                 </motion.div>
               )}
             </div>
