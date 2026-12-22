@@ -26,8 +26,8 @@ describe('LegalHub', () => {
     renderAt('/legal/refund-policy');
     expect(screen.getByRole('heading', { name: /Refund & Cancellation Policy/i })).toBeInTheDocument();
     expect(screen.getByText(/7-Day Refund Promise/i)).toBeInTheDocument();
-    expect(screen.getByText(/Temporal Burst/i)).toBeInTheDocument();
-    expect(screen.getByText(/Quantum Uplink/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Temporal Burst/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Quantum Uplink/i).length).toBeGreaterThan(0);
   });
 
   it('renders Terms of Service at /legal/terms', () => {

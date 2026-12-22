@@ -14,3 +14,8 @@ dev-dist/
 playwright-report/
 test-results/
 .vercel
+
+# Local Partner Memory & Private Drafts
+.agents/
+resources/artifacts/cedi_email_draft.md
+resources/artifacts/itnt_email_draft.md
