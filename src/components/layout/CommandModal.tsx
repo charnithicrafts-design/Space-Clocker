@@ -1,7 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Rocket } from 'lucide-react';
+import { X, Send, Rocket, Mic, MicOff } from 'lucide-react';
 import { SoundManager } from '../../utils/SoundManager';
+import { useVocabulary } from '../../utils/vocabulary';
+import { getSpeechLocale } from '../../utils/voiceCompanion';
+
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
 interface CommandModalProps {
   isOpen: boolean;
@@ -22,17 +37,87 @@ const CommandModal: React.FC<CommandModalProps> = ({
 }) => {
   const [value, setValue] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const { language } = useVocabulary();
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  };
 
   useEffect(() => {
     if (isOpen) {
       setValue('');
       setIsSubmitting(false);
+      setVoiceError(null);
+    } else {
+      stopListening();
     }
+    return () => stopListening();
   }, [isOpen]);
+
+  const handleToggleVoice = () => {
+    if (isListening) {
+      stopListening();
+      return;
+    }
+
+    const w = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionCtor;
+      webkitSpeechRecognition?: SpeechRecognitionCtor;
+    };
+    const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+
+    if (!Ctor) {
+      setVoiceError(
+        language === 'ta'
+          ? 'இந்த உலாவியில் குரல் உள்ளீடு ஆதரிக்கப்படவில்லை.'
+          : 'Voice input is not supported in this browser. Please type instead.'
+      );
+      return;
+    }
+
+    setVoiceError(null);
+    const recognition = new Ctor();
+    recognition.lang = getSpeechLocale(language);
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+      if (transcript) {
+        setValue((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+      setVoiceError(
+        language === 'ta'
+          ? 'குரல் தெளிவாகக் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும்.'
+          : 'Could not hear clearly. Please try again.'
+      );
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    setIsListening(true);
+    recognition.start();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!value.trim() || isSubmitting) return;
+    stopListening();
 
     try {
       setIsSubmitting(true);
@@ -88,18 +173,37 @@ const CommandModal: React.FC<CommandModalProps> = ({
                 <div className="relative group">
                   <input
                     autoFocus
-                    className="w-full bg-surface-high/50 border-2 border-outline-variant rounded-2xl p-4 text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none transition-all pr-16"
+                    className="w-full bg-surface-high/50 border-2 border-outline-variant rounded-2xl p-4 text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none transition-all pr-28"
                     placeholder={placeholder}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                     disabled={isSubmitting}
                   />
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                     <button
+                       type="button"
+                       onClick={handleToggleVoice}
+                       disabled={isSubmitting}
+                       aria-label={isListening ? 'Stop voice input' : 'Start voice input'}
+                       title={isListening ? 'Stop listening' : `Speak (${language === 'ta' ? 'தமிழ்' : 'EN'})`}
+                       className={`p-2 rounded-xl border transition-all cursor-pointer disabled:opacity-50 ${
+                         isListening
+                           ? 'bg-red-500/20 border-red-400/60 text-red-400 animate-pulse'
+                           : 'bg-surface-high border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary/40'
+                       }`}
+                     >
+                       {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                     </button>
                      <div className={`type-telemetry-micro ${value.length > 0 ? 'text-primary' : 'text-on-surface-variant'}`}>
                        {value.length}/50
                      </div>
                   </div>
                 </div>
+                {voiceError && (
+                  <p role="status" className="text-xs text-amber-400 -mt-3 px-1">
+                    {voiceError}
+                  </p>
+                )}
 
                 <div className="flex flex-col-reverse sm:flex-row gap-4 pt-2">
                   <button 

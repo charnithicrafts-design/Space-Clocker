@@ -14,6 +14,13 @@ describe('voiceCompanion', () => {
     expect(res.requiresConfirmation).toBe(true);
   });
 
+  it('parses English launch-trajectory command with confirmation required', () => {
+    const res = parseVoiceCommand('Launch trajectory Master Cloud Security');
+    expect(res.intent).toBe('launch_trajectory');
+    expect(res.taskTitle).toBe('Master Cloud Security');
+    expect(res.requiresConfirmation).toBe(true);
+  });
+
   it('parses Tamil add-task command', () => {
     const res = parseVoiceCommand('புதிய பணி AWS படிக்க');
     expect(res.intent).toBe('add_task');

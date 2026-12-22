@@ -8,6 +8,7 @@ import type { VocabularyMode } from './vocabulary';
  */
 export type VoiceIntent =
   | 'add_task'
+  | 'launch_trajectory'
   | 'navigate'
   | 'toggle_mode'
   | 'toggle_language'
@@ -120,6 +121,26 @@ export function parseVoiceCommand(rawInput: string): ParsedVoiceCommand {
       requiresConfirmation: true,
       confirmationPrompt: 'Recalibrate overdue tasks to today?',
     };
+  }
+
+  // 3.5. Launch trajectory / goal (state-changing -> requires confirmation)
+  const trajectoryPatterns = [
+    /^(?:launch|create|add|new|start)\s+(?:a\s+)?(?:trajectory|goal|ambition|nebula)\s+(.+)$/i,
+    /^(?:புதிய இலக்கு|இலக்கு சேர்)\s+(.+)$/i,
+  ];
+  for (const pattern of trajectoryPatterns) {
+    const match = rawText.match(pattern);
+    if (match && match[1]?.trim()) {
+      const taskTitle = match[1].trim();
+      return {
+        intent: 'launch_trajectory',
+        rawText,
+        confidence: 0.93,
+        requiresConfirmation: true,
+        confirmationPrompt: `Launch trajectory: "${taskTitle}"?`,
+        taskTitle,
+      };
+    }
   }
 
   // 4. Add task (English + Tamil + Tanglish trigger phrases)
