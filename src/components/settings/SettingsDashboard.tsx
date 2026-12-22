@@ -8,6 +8,7 @@ import { syncService } from '../../services/SyncService';
 import { SoundManager } from '../../utils/SoundManager';
 import { getTodayLocalISO } from '../../utils/DateTimeUtils';
 import SyncPaywallModal from './SyncPaywallModal';
+import { VoiceCompanionButton } from '../common/VoiceCompanionButton';
 import VersionHistoryModal from './VersionHistoryModal';
 import { getOrCreateDeviceId } from '../../utils/DeviceUtils';
 import { useSession } from '../../lib/auth-client';
@@ -902,15 +903,7 @@ const SettingsDashboard = () => {
       </div>
 
       <div className="fixed bottom-28 right-6 lg:bottom-12 lg:right-12 z-40">
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={handleSave}
-          className={`flex items-center gap-3 p-4 px-8 rounded-2xl font-black uppercase tracking-tighter shadow-2xl transition-colors ${isSaved ? 'bg-success text-on-success' : 'bg-primary-container text-on-primary'}`}
-        >
-          <Save size={24} />
-          <span>{isSaved ? 'Sync Successful' : 'Sync Changes'}</span>
-        </motion.button>
+        <VoiceCompanionButton />
       </div>
     </div>
   );

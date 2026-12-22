@@ -1,4 +1,11 @@
+import { useState, useEffect } from 'react';
 import { useTrackStore } from '../store/useTrackStore';
+import {
+  getSavedLanguage,
+  saveLanguage,
+  getTermsForLanguage,
+  type AppLanguage,
+} from './i18n';
 
 export type VocabularyMode = 'original' | 'people';
 
@@ -195,8 +202,25 @@ export const getStoredVocabularyMode = (): VocabularyMode => {
   return 'original';
 };
 
+const LANGUAGE_EVENT = 'space-clocker-language-change';
+
 export const useVocabulary = () => {
   const store = useTrackStore();
+  const [language, setLanguageState] = useState<AppLanguage>(() => getSavedLanguage());
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<AppLanguage>).detail;
+      if (detail === 'en' || detail === 'ta') {
+        setLanguageState(detail);
+      } else {
+        setLanguageState(getSavedLanguage());
+      }
+    };
+    window.addEventListener(LANGUAGE_EVENT, handler);
+    return () => window.removeEventListener(LANGUAGE_EVENT, handler);
+  }, []);
+
   const rawMode = store.preferences?.vocabularyMode;
   const mode: VocabularyMode = (rawMode === 'people' || rawMode === 'original') 
     ? rawMode 
@@ -217,17 +241,35 @@ export const useVocabulary = () => {
     setVocabularyMode(mode === 'people' ? 'original' : 'people');
   };
 
+  const setLanguage = (newLang: AppLanguage) => {
+    saveLanguage(newLang);
+    setLanguageState(newLang);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent<AppLanguage>(LANGUAGE_EVENT, { detail: newLang }));
+    }
+  };
+
+  const toggleLanguage = () => {
+    setLanguage(language === 'en' ? 'ta' : 'en');
+  };
+
+  const terms = getTermsForLanguage(mode, language);
+
   const t = (key: keyof VocabularyTerms): string => {
-    return VOCABULARY_DICTIONARY[mode]?.[key] ?? VOCABULARY_DICTIONARY.original[key] ?? key;
+    return terms?.[key] ?? VOCABULARY_DICTIONARY.original[key] ?? key;
   };
 
   return {
     mode,
+    language,
     isPeopleMode: mode === 'people',
     isOriginalMode: mode === 'original',
+    isTamil: language === 'ta',
     setVocabularyMode,
     toggleVocabularyMode,
+    setLanguage,
+    toggleLanguage,
     t,
-    terms: VOCABULARY_DICTIONARY[mode]
+    terms,
   };
 };
