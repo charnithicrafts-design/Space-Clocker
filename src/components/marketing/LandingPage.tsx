@@ -654,6 +654,47 @@ const LandingPage: React.FC = () => {
             <span>A heartful product from <a href="https://www.charnithi.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline hover:text-primary/80 transition-colors">Charnithi</a></span>
             <Star size={14} className="text-primary" />
           </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium normal-case tracking-normal text-white/50">
+            <button
+              type="button"
+              onClick={() => {
+                SoundManager.playPop();
+                navigate('/legal/refund-policy');
+              }}
+              className="hover:text-primary transition-colors cursor-pointer bg-transparent border-none text-inherit"
+            >
+              Refund &amp; Cancellation
+            </button>
+            <span aria-hidden="true">&bull;</span>
+            <button
+              type="button"
+              onClick={() => {
+                SoundManager.playPop();
+                navigate('/legal/terms');
+              }}
+              className="hover:text-primary transition-colors cursor-pointer bg-transparent border-none text-inherit"
+            >
+              Terms of Service
+            </button>
+            <span aria-hidden="true">&bull;</span>
+            <button
+              type="button"
+              onClick={() => {
+                SoundManager.playPop();
+                navigate('/legal/privacy');
+              }}
+              className="hover:text-primary transition-colors cursor-pointer bg-transparent border-none text-inherit"
+            >
+              Privacy Policy
+            </button>
+            <span aria-hidden="true">&bull;</span>
+            <a
+              href="mailto:support@spaceclocker.com"
+              className="hover:text-primary transition-colors no-underline text-inherit"
+            >
+              Contact
+            </a>
+          </div>
           <p className="text-white/30 text-xs font-normal normal-case">Space-Clocker © {new Date().getFullYear()}. Synchronize your mind.</p>
         </div>
       </footer>

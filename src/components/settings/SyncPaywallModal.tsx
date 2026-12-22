@@ -417,6 +417,22 @@ const SyncPaywallModal: React.FC<SyncPaywallModalProps> = ({ isOpen, onClose }) 
                             <CreditCard size={18} />
                             {isProcessing ? 'Processing Transaction...' : 'Pay with Razorpay'}
                           </button>
+
+                          <p className="text-[11px] text-center text-on-surface-variant leading-relaxed">
+                            One-time payment &mdash; zero auto-renewal. Covered by our{' '}
+                            <a href="/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                              7-Day Refund Policy
+                            </a>
+                            ,{' '}
+                            <a href="/legal/terms" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                              Terms
+                            </a>
+                            {' '}&amp;{' '}
+                            <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                              Privacy Policy
+                            </a>
+                            .
+                          </p>
                         </div>
                       </motion.div>
                     )}

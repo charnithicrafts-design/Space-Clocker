@@ -30,6 +30,7 @@ const SharedTransmission = React.lazy(() => import('./components/transmission/Sh
 const IdentitySelectionMatrix = React.lazy(() => import('./components/onboarding/IdentitySelectionMatrix'));
 const LandingPage = React.lazy(() => import('./components/marketing/LandingPage'));
 const DocsHub = React.lazy(() => import('./components/docs/DocsHub'));
+const LegalHub = React.lazy(() => import('./components/legal/LegalHub'));
 const NotFoundPage = React.lazy(() => import('./components/common/NotFoundPage'));
 
 const ScreenLoader = () => (
@@ -83,7 +84,7 @@ const AppContent = () => {
   const isKnownAppRoute = KNOWN_APP_ROUTES.some(p => pathname === p || pathname.startsWith(p + '/'));
   
   const isPublicRoute = 
-    ['/about', '/landing', '/docs'].some(p => pathname.startsWith(p)) || 
+    ['/about', '/landing', '/docs', '/legal'].some(p => pathname.startsWith(p)) || 
     (isMarketingDomain && pathname === '/') || 
     !isKnownAppRoute;
 
@@ -416,6 +417,8 @@ const AppContent = () => {
             <Route path="/profile" element={<ProfileDashboard />} />
             <Route path="/docs" element={<DocsHub />} />
             <Route path="/docs/*" element={<DocsHub />} />
+            <Route path="/legal" element={<LegalHub />} />
+            <Route path="/legal/*" element={<LegalHub />} />
             <Route path="/identity" element={<IdentitySelectionMatrix />} />
             <Route path="/about" element={<LandingPage />} />
             <Route path="/landing" element={<LandingPage />} />
