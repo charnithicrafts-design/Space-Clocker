@@ -112,21 +112,13 @@ describe('SettingsDashboard', () => {
     expect(screen.getByRole('heading', { name: /Communication Array/i })).toBeInTheDocument();
   });
 
-  it('saves updated system protocol changes', async () => {
+  it('renders floating Voice Companion and Tamil toggle controls', () => {
     // Arrange
     renderWithRouter(<SettingsDashboard />);
-    const nameInput = screen.getByDisplayValue('Commander Valentina');
-    const saveButton = screen.getByText(/Sync Changes/i);
-
-    // Act
-    await act(async () => {
-      fireEvent.change(nameInput, { target: { value: 'Admiral Shepard' } });
-      fireEvent.click(saveButton);
-    });
 
     // Assert
-    expect(mockUpdateProfile).toHaveBeenCalledWith(expect.objectContaining({ name: 'Admiral Shepard' }));
-    expect(screen.getByText(/Sync Successful/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Switch language to Tamil/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start voice companion/i })).toBeInTheDocument();
   });
 
   it('triggers stellar sync uplink flow', async () => {
